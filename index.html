@@ -136,6 +136,26 @@
   .card.soon { background: transparent; border-style: dashed; box-shadow: none; }
   .card.soon .tile { background: var(--butter); color: var(--gold-deep); }
 
+  .slot { position: relative; display: grid; }
+  .edit {
+    position: absolute; top: 14px; right: 14px; padding: 6px 12px; cursor: pointer;
+    border: 1.5px solid var(--line); border-radius: 9px; background: var(--white); font-size: 12.5px;
+  }
+  .edit:hover { border-color: var(--gold-deep); }
+  .slot:hover a.card { background: var(--ink); color: var(--white); border-color: var(--ink); }
+  button.card.add { align-items: flex-start; text-align: left; cursor: pointer; }
+  button.card.add:hover { border-color: var(--gold-deep); }
+  dialog {
+    width: min(400px, calc(100% - 32px)); padding: 24px; border: 0; border-radius: 20px;
+    background: var(--white); color: var(--ink);
+  }
+  dialog::backdrop { background: rgba(38,35,29,.6); }
+  dialog h2 { margin: 0; font-size: 20px; }
+  select { width: 100%; padding: 13px 15px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--white); color: var(--ink); font: inherit; font-size: 15px; }
+  .actions { display: flex; gap: 10px; }
+  .btn.ghost { background: transparent; color: var(--ink); border: 1.5px solid var(--line); }
+  .link-danger { margin-top: 8px; padding: 0; border: 0; background: none; color: var(--error); font-size: 13px; cursor: pointer; }
+
   .foot { text-align: center; color: var(--muted); font-size: 12.5px; margin-top: 28px; }
 
   @media (max-width: 760px) {
@@ -170,7 +190,7 @@
       <button class="btn" id="loginBtn" type="button">Sign in</button>
       <p class="msg" id="loginMsg" role="alert"></p>
       <div class="demo-note" id="demoNote" hidden>
-        Demo mode: Supabase is not connected yet, so any username and password will work. Fill in the CONFIG block in this file to turn on real sign-in.
+        Demo mode: the spreadsheet is not connected yet, so any username and password will work. Fill in the CONFIG block in this file to turn on real sign-in.
       </div>
     </div>
   </section>
@@ -192,24 +212,43 @@
   </header>
   <div class="content">
     <div class="grid" id="grid"></div>
+    <p class="msg" id="homeMsg" role="alert"></p>
     <p class="foot">Each app opens in a new tab.</p>
   </div>
 </main>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<dialog id="appDialog">
+  <h2 id="dialogTitle">Add portal</h2>
+  <label for="appName">App name</label>
+  <input id="appName" type="text" maxlength="60">
+  <label for="appUrl">Link (leave empty for "Coming soon")</label>
+  <input id="appUrl" type="url" placeholder="https://">
+  <label for="appIcon">Icon</label>
+  <select id="appIcon">
+    <option value="chart">Chart</option>
+    <option value="layers">Layers</option>
+    <option value="users">People</option>
+    <option value="box">Box</option>
+    <option value="book">Book</option>
+  </select>
+  <p class="msg" id="dialogMsg" role="alert"></p>
+  <button class="link-danger" id="deleteBtn" type="button">Delete portal</button>
+  <div class="actions">
+    <button class="btn ghost" id="cancelBtn" type="button">Cancel</button>
+    <button class="btn" id="saveBtn" type="button">Save portal</button>
+  </div>
+</dialog>
+
 <script>
 /* =====================================================
    CONFIG: edit this block only
    ===================================================== */
 const CONFIG = {
-  // Supabase project used ONLY for portal logins
-  SUPABASE_URL: "PASTE_PORTAL_SUPABASE_URL",
-  SUPABASE_ANON_KEY: "PASTE_PORTAL_ANON_KEY",
+  // Paste the Apps Script Web app URL here (ends with /exec)
+  API_URL: "https://script.google.com/macros/s/AKfycbwMe-lu3D3LKpaqLnwuZtV3rVpsxAxhPNFeDu8qf9nQGnk5O7m6NpgK9iYhWZZgl-TG/exec",
 
-  // Usernames are turned into emails like  budi@portal.app  behind the scenes.
-  // Create each user in Supabase > Authentication > Users with that email.
-  EMAIL_DOMAIN: "portal.app",
-
+  // APPS is the starting list for demo mode. With Supabase connected,
+  // the list comes from the "portals" sheet (see Code.gs).
   // Leave url empty ("") for an app that is not ready: it shows as "Coming soon".
   APPS: [
     { name: "Sales Canvasing",      url: "https://zikaigus123-web.github.io/Sales_Canvasing_V2_supabase/", icon: "chart" },
@@ -231,15 +270,20 @@ const ICONS = {
 const ARROW = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M8 7h9v9"/></svg>';
 
 const $ = (id) => document.getElementById(id);
-const configured = !CONFIG.SUPABASE_URL.startsWith("PASTE") && !CONFIG.SUPABASE_ANON_KEY.startsWith("PASTE");
-let sb = null;
-if (configured && window.supabase) {
-  sb = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
-}
+const configured = !CONFIG.API_URL.startsWith("PASTE");
+const SESSION = "utsPortalSession";
+let session = null;   // { token, name, role }
 
-function toEmail(username) {
-  const u = username.trim().toLowerCase();
-  return u.includes("@") ? u : u + "@" + CONFIG.EMAIL_DOMAIN;
+async function api(action, data) {
+  // No custom headers: Apps Script rejects the browser's CORS preflight
+  const res = await fetch(CONFIG.API_URL, {
+    method: "POST",
+    body: JSON.stringify({ action, token: session && session.token, ...data })
+  });
+  const out = await res.json();
+  if (out.error === "expired") doLogout();
+  if (out.error) throw new Error(out.error);
+  return out;
 }
 
 function showLogin() {
@@ -248,18 +292,52 @@ function showLogin() {
   $("demoNote").hidden = configured;
 }
 
+let apps = [];
+let isAdmin = false;
+let editing = null;           // the app being edited, or null when adding
+const STORE = "utsPortalApps";
+
 function showHome(displayName) {
   $("login").hidden = true;
   $("home").hidden = false;
   $("welcomeTitle").textContent = "Welcome back, " + displayName;
+  // Demo mode: everyone can edit. The script checks the role again on every change.
+  isAdmin = !configured || session.role === "admin";
+  loadApps();
+}
+
+async function loadApps() {
+  $("homeMsg").textContent = "";
+  $("grid").innerHTML = "";
+  if (!configured) {
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(STORE)); } catch (e) {}
+    apps = (Array.isArray(saved) ? saved : CONFIG.APPS).map((a, i) => ({ ...a, id: a.id || i + 1 }));
+  } else {
+    $("homeMsg").textContent = "Loading apps…";
+    try {
+      apps = (await api("list")).apps;
+      $("homeMsg").textContent = "";
+    } catch (e) {
+      apps = [];
+      isAdmin = false;
+      $("homeMsg").textContent = "Could not load the apps. Check your connection, then refresh.";
+    }
+  }
   renderApps();
+}
+
+function svg(name) {
+  return '<div class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">' + (ICONS[name] || ICONS.box) + '</svg></div>';
 }
 
 function renderApps() {
   const grid = $("grid");
   grid.innerHTML = "";
-  CONFIG.APPS.forEach((app) => {
-    const ready = !!app.url;
+  apps.forEach((app) => {
+    const ready = /^https?:\/\//i.test(app.url || "");
+    const slot = document.createElement("div");
+    slot.className = "slot";
     const el = document.createElement(ready ? "a" : "div");
     el.className = "card" + (ready ? "" : " soon");
     if (ready) {
@@ -267,13 +345,79 @@ function renderApps() {
       el.target = "_blank";
       el.rel = "noopener";
     }
-    el.innerHTML =
-      '<div class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">' + (ICONS[app.icon] || ICONS.box) + '</svg></div>' +
-      '<h2></h2><div class="hint">' + (ready ? "Open app " + ARROW : "Coming soon") + '</div>';
+    el.innerHTML = svg(app.icon) + '<h2></h2><div class="hint">' + (ready ? "Open app " + ARROW : "Coming soon") + '</div>';
     el.querySelector("h2").textContent = app.name;
-    grid.appendChild(el);
+    slot.appendChild(el);
+    if (isAdmin) {
+      const edit = document.createElement("button");
+      edit.type = "button";
+      edit.className = "edit";
+      edit.textContent = "Edit";
+      edit.setAttribute("aria-label", "Edit " + app.name);
+      edit.onclick = () => openDialog(app);
+      slot.appendChild(edit);
+    }
+    grid.appendChild(slot);
   });
+  if (isAdmin) {
+    const add = document.createElement("button");
+    add.type = "button";
+    add.className = "card soon add";
+    add.innerHTML = svg("") + '<h2>Add portal</h2><div class="hint">Link another app</div>';
+    add.querySelector("svg").innerHTML = '<path d="M12 5v14M5 12h14" stroke-linecap="round"/>';
+    add.onclick = () => openDialog(null);
+    grid.appendChild(add);
+  }
 }
+
+function openDialog(app) {
+  editing = app;
+  $("dialogTitle").textContent = app ? "Edit portal" : "Add portal";
+  $("appName").value = app ? app.name : "";
+  $("appUrl").value = app ? app.url : "";
+  $("appIcon").value = app ? app.icon : "box";
+  $("dialogMsg").textContent = "";
+  $("deleteBtn").hidden = !app;
+  $("deleteBtn").textContent = "Delete portal";
+  $("appDialog").showModal();
+}
+
+// remove = true deletes the portal being edited
+async function commit(remove) {
+  const msg = $("dialogMsg");
+  const item = { name: $("appName").value.trim(), url: $("appUrl").value.trim(), icon: $("appIcon").value };
+  if (!remove) {
+    if (!item.name) { msg.textContent = "Enter the app name."; return; }
+    if (item.url && !/^https?:\/\/\S+$/i.test(item.url)) { msg.textContent = "The link must start with https://"; return; }
+  }
+  $("saveBtn").disabled = $("deleteBtn").disabled = true;
+  try {
+    if (!configured) {
+      let next;
+      if (remove) next = apps.filter((a) => a.id !== editing.id);
+      else if (editing) next = apps.map((a) => (a.id === editing.id ? { ...item, id: a.id } : a));
+      else next = apps.concat({ ...item, id: Date.now() });
+      localStorage.setItem(STORE, JSON.stringify(next));
+    } else {
+      const id = editing ? editing.id : null;
+      await api(remove ? "delete" : "save", { id, item });
+    }
+    $("appDialog").close();
+    await loadApps();
+  } catch (e) {
+    msg.textContent = "Could not save. Check that you are signed in as admin, then try again.";
+  } finally {
+    $("saveBtn").disabled = $("deleteBtn").disabled = false;
+  }
+}
+
+$("saveBtn").addEventListener("click", () => commit(false));
+$("cancelBtn").addEventListener("click", () => $("appDialog").close());
+$("deleteBtn").addEventListener("click", () => {
+  const btn = $("deleteBtn");
+  if (btn.textContent === "Delete portal") btn.textContent = "Click again to delete";
+  else commit(true);
+});
 
 async function doLogin() {
   const username = $("username").value.trim();
@@ -288,16 +432,18 @@ async function doLogin() {
   btn.disabled = true;
   btn.textContent = "Signing in…";
   try {
-    if (!sb) {
+    if (!configured) {
       sessionStorage.setItem("demoUser", username);
       showHome(username);
     } else {
-      const { error } = await sb.auth.signInWithPassword({ email: toEmail(username), password });
-      if (error) throw error;
-      showHome(username);
+      session = await api("login", { username, password });
+      sessionStorage.setItem(SESSION, JSON.stringify(session));
+      showHome(session.name);
     }
   } catch (e) {
-    msg.textContent = "Username or password is incorrect.";
+    msg.textContent = e.message === "wrong" ? "Username or password is incorrect."
+      : e.message === "locked" ? "Too many attempts. Try again in 10 minutes."
+      : "Could not reach the server. Try again.";
   } finally {
     btn.disabled = false;
     btn.textContent = "Sign in";
@@ -307,9 +453,11 @@ async function doLogin() {
 
 async function doLogout() {
   try {
-    if (sb) await sb.auth.signOut();
+    session = null;
+    sessionStorage.removeItem(SESSION);
     sessionStorage.removeItem("demoUser");
   } catch (e) {}
+  $("appDialog").close();
   showLogin();
 }
 
@@ -321,13 +469,9 @@ $("logoutBtn").addEventListener("click", doLogout);
 
 (async function init() {
   try {
-    if (sb) {
-      const { data } = await sb.auth.getSession();
-      if (data && data.session) {
-        const email = data.session.user.email || "";
-        showHome(email.split("@")[0]);
-        return;
-      }
+    if (configured) {
+      session = JSON.parse(sessionStorage.getItem(SESSION));
+      if (session) { showHome(session.name); return; }
     } else {
       const demo = sessionStorage.getItem("demoUser");
       if (demo) { showHome(demo); return; }
