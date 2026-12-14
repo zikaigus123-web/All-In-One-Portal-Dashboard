@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UT School Portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Sora:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #26231d;          /* soft black */
+    --ink-2: #3a362d;
+    --gold: #dcb14a;         /* muted gold */
+    --gold-deep: #b98f2c;
+    --butter: #f3e6bb;       /* pale yellow */
+    --paper: #faf7ef;        /* warm white */
+    --white: #fffdf8;
+    --muted: #7a7466;
+    --line: #e7dfca;
+    --error: #b4432f;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    font-family: "DM Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--paper);
+    color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2 { font-family: "Sora", "DM Sans", system-ui, sans-serif; letter-spacing: -0.01em; }
+  [hidden] { display: none !important; }
+  button, input { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--gold-deep); outline-offset: 2px; }
+
+  .mark {
+    width: 44px; height: 44px; border-radius: 13px;
+    background: var(--gold); color: var(--ink);
+    display: grid; place-items: center;
+    font-family: "Sora", sans-serif; font-weight: 700; font-size: 17px;
+  }
+
+  /* ---------- Login ---------- */
+  #login { min-height: 100vh; display: grid; grid-template-columns: 1.05fr 1fr; }
+  .brand-panel {
+    position: relative; overflow: hidden;
+    background: var(--ink); color: var(--white);
+    padding: 48px; display: flex; flex-direction: column; justify-content: space-between;
+  }
+  .brand-panel::before, .brand-panel::after {
+    content: ""; position: absolute; border-radius: 50%;
+    border: 38px solid var(--gold); opacity: .9;
+  }
+  .brand-panel::before { width: 420px; height: 420px; right: -150px; bottom: -140px; }
+  .brand-panel::after {
+    width: 220px; height: 220px; right: 120px; bottom: 150px;
+    border-width: 0; background: var(--butter); opacity: .16;
+  }
+  .brand-panel .mark { position: relative; z-index: 1; }
+  .brand-copy { position: relative; z-index: 1; max-width: 420px; }
+  .brand-copy h1 { margin: 0 0 14px; font-size: clamp(32px, 4.2vw, 48px); line-height: 1.08; font-weight: 700; }
+  .brand-copy p { margin: 0; color: #cfc8b4; font-size: 16px; line-height: 1.6; }
+
+  .form-panel { display: grid; place-items: center; padding: 32px 24px; background: var(--paper); }
+  .login-card { width: 100%; max-width: 360px; }
+  .login-card h2 { margin: 0 0 6px; font-size: 26px; font-weight: 700; }
+  .login-card p.sub { margin: 0 0 26px; color: var(--muted); font-size: 15px; }
+  label { display: block; font-size: 13px; font-weight: 600; margin: 16px 0 6px; }
+  input {
+    width: 100%; padding: 13px 15px; border-radius: 12px;
+    border: 1.5px solid var(--line); background: var(--white); font-size: 15px;
+  }
+  input:focus { border-color: var(--gold-deep); outline: none; box-shadow: 0 0 0 4px rgba(220,177,74,.25); }
+  .btn {
+    width: 100%; margin-top: 24px; padding: 14px; border: 0; border-radius: 12px;
+    background: var(--ink); color: var(--butter); font-weight: 600; font-size: 15px; cursor: pointer;
+    transition: background .15s ease;
+  }
+  .btn:hover { background: var(--ink-2); }
+  .btn:disabled { opacity: .6; cursor: default; }
+  .msg { min-height: 20px; margin: 14px 0 0; font-size: 13px; color: var(--error); }
+  .demo-note {
+    margin-top: 16px; padding: 11px 13px; border-radius: 10px;
+    background: var(--butter); color: #5b4b1c; font-size: 12.5px; line-height: 1.5;
+  }
+
+  /* ---------- Home ---------- */
+  .hero {
+    position: relative; overflow: hidden;
+    background: var(--ink); color: var(--white);
+    padding: 28px 24px 84px;
+  }
+  .hero::before {
+    content: ""; position: absolute; width: 300px; height: 300px; border-radius: 50%;
+    border: 30px solid var(--gold); right: -90px; top: -130px;
+  }
+  .hero::after {
+    content: ""; position: absolute; width: 130px; height: 130px; border-radius: 50%;
+    background: var(--butter); opacity: .14; right: 170px; top: 34px;
+  }
+  .hero-inner { position: relative; z-index: 1; max-width: 820px; margin: 0 auto; }
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .brandline { display: flex; align-items: center; gap: 12px; }
+  .brandline .name { font-family: "Sora", sans-serif; font-weight: 600; font-size: 15px; }
+  .logout {
+    border: 1.5px solid rgba(255,253,248,.35); background: transparent; color: var(--white);
+    border-radius: 10px; padding: 8px 14px; font-size: 13px; cursor: pointer;
+  }
+  .logout:hover { border-color: var(--gold); color: var(--gold); }
+  .welcome { margin-top: 42px; }
+  .welcome h1 { margin: 0 0 6px; font-size: clamp(26px, 5vw, 36px); font-weight: 700; }
+  .welcome p { margin: 0; color: #cfc8b4; font-size: 15px; }
+
+  .content { max-width: 820px; margin: -48px auto 0; padding: 0 24px 56px; position: relative; z-index: 2; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; }
+  .card {
+    display: flex; flex-direction: column; min-height: 168px;
+    text-decoration: none; color: var(--ink);
+    background: var(--white); border: 1.5px solid var(--line);
+    border-radius: 20px; padding: 20px;
+    box-shadow: 0 8px 24px rgba(38,35,29,.08);
+    transition: background .18s ease, color .18s ease, border-color .18s ease, transform .18s ease;
+  }
+  .tile {
+    width: 46px; height: 46px; border-radius: 14px;
+    background: var(--ink); color: var(--gold);
+    display: grid; place-items: center; margin-bottom: auto;
+    transition: background .18s ease, color .18s ease;
+  }
+  .tile svg { width: 22px; height: 22px; }
+  .card h2 { margin: 28px 0 4px; font-size: 17px; font-weight: 600; }
+  .card .hint { font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  a.card:hover { background: var(--ink); color: var(--white); border-color: var(--ink); transform: translateY(-3px); }
+  a.card:hover .tile { background: var(--gold); color: var(--ink); }
+  a.card:hover .hint { color: var(--gold); }
+  .card.soon { background: transparent; border-style: dashed; box-shadow: none; }
+  .card.soon .tile { background: var(--butter); color: var(--gold-deep); }
+
+  .foot { text-align: center; color: var(--muted); font-size: 12.5px; margin-top: 28px; }
+
+  @media (max-width: 760px) {
+    #login { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+    .brand-panel { padding: 28px 24px 36px; gap: 28px; }
+    .brand-panel::before { width: 260px; height: 260px; border-width: 26px; right: -90px; bottom: -110px; }
+    .brand-panel::after { display: none; }
+    .brand-copy h1 { font-size: 30px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .card, .tile, .btn { transition: none; } }
+</style>
+</head>
+<body>
+
+<!-- ================= LOGIN ================= -->
+<main id="login" hidden>
+  <section class="brand-panel">
+    <div class="mark">UT</div>
+    <div class="brand-copy">
+      <h1>One place for all your school apps.</h1>
+      <p>Sign in once, then pick the app you need for today.</p>
+    </div>
+  </section>
+  <section class="form-panel">
+    <div class="login-card">
+      <h2>Sign in</h2>
+      <p class="sub">Use the username and password from your admin.</p>
+      <label for="username">Username</label>
+      <input id="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false">
+      <label for="password">Password</label>
+      <input id="password" type="password" autocomplete="current-password">
+      <button class="btn" id="loginBtn" type="button">Sign in</button>
+      <p class="msg" id="loginMsg" role="alert"></p>
+      <div class="demo-note" id="demoNote" hidden>
+        Demo mode: Supabase is not connected yet, so any username and password will work. Fill in the CONFIG block in this file to turn on real sign-in.
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ================= HOME ================= -->
+<main id="home" hidden>
+  <header class="hero">
+    <div class="hero-inner">
+      <div class="topbar">
+        <div class="brandline"><div class="mark">UT</div><span class="name">UT School</span></div>
+        <button class="logout" id="logoutBtn" type="button">Sign out</button>
+      </div>
+      <div class="welcome">
+        <h1 id="welcomeTitle">Welcome back</h1>
+        <p>Pick an app to continue.</p>
+      </div>
+    </div>
+  </header>
+  <div class="content">
+    <div class="grid" id="grid"></div>
+    <p class="foot">Each app opens in a new tab.</p>
+  </div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+/* =====================================================
+   CONFIG: edit this block only
+   ===================================================== */
+const CONFIG = {
+  // Supabase project used ONLY for portal logins
+  SUPABASE_URL: "PASTE_PORTAL_SUPABASE_URL",
+  SUPABASE_ANON_KEY: "PASTE_PORTAL_ANON_KEY",
+
+  // Usernames are turned into emails like  budi@portal.app  behind the scenes.
+  // Create each user in Supabase > Authentication > Users with that email.
+  EMAIL_DOMAIN: "portal.app",
+
+  // Leave url empty ("") for an app that is not ready: it shows as "Coming soon".
+  APPS: [
+    { name: "Sales Canvasing",      url: "https://zikaigus123-web.github.io/Sales_Canvasing_V2_supabase/", icon: "chart" },
+    { name: "UTS Consolidation",    url: "https://ykbutpress.github.io/UT-SCHOOL-CONSOLIDATION-ver2/",     icon: "layers" },
+    { name: "Monitoring Siswa OJT", url: "https://zikaigus123-web.github.io/MOMITORING-SISWA-OJT/",       icon: "users" },
+    { name: "Fasus",                url: "",                                                               icon: "box" },
+    { name: "YKBUT Press Book",     url: "https://ykbutpress.github.io/YKBUT-PRESS-DASHBOARD/",           icon: "book" }
+  ]
+};
+/* ===================================================== */
+
+const ICONS = {
+  chart:  '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2" stroke-linecap="round"/>',
+  layers: '<path d="M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5" stroke-linejoin="round"/>',
+  users:  '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-6 6.5-6s6.5 2.5 6.5 6M16 4.5a3.5 3.5 0 010 7M18 14.5c2.2.7 3.5 2.7 3.5 5.5" stroke-linecap="round"/>',
+  box:    '<path d="M3 7.5L12 3l9 4.5v9L12 21l-9-4.5v-9zM3 7.5l9 4.5 9-4.5M12 12v9" stroke-linejoin="round"/>',
+  book:   '<path d="M4 4.5A1.5 1.5 0 015.5 3H20v16H5.5A1.5 1.5 0 004 20.5v-16zM4 20.5A1.5 1.5 0 005.5 22H20" stroke-linejoin="round"/>'
+};
+const ARROW = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M8 7h9v9"/></svg>';
+
+const $ = (id) => document.getElementById(id);
+const configured = !CONFIG.SUPABASE_URL.startsWith("PASTE") && !CONFIG.SUPABASE_ANON_KEY.startsWith("PASTE");
+let sb = null;
+if (configured && window.supabase) {
+  sb = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
+}
+
+function toEmail(username) {
+  const u = username.trim().toLowerCase();
+  return u.includes("@") ? u : u + "@" + CONFIG.EMAIL_DOMAIN;
+}
+
+function showLogin() {
+  $("home").hidden = true;
+  $("login").hidden = false;
+  $("demoNote").hidden = configured;
+}
+
+function showHome(displayName) {
+  $("login").hidden = true;
+  $("home").hidden = false;
+  $("welcomeTitle").textContent = "Welcome back, " + displayName;
+  renderApps();
+}
+
+function renderApps() {
+  const grid = $("grid");
+  grid.innerHTML = "";
+  CONFIG.APPS.forEach((app) => {
+    const ready = !!app.url;
+    const el = document.createElement(ready ? "a" : "div");
+    el.className = "card" + (ready ? "" : " soon");
+    if (ready) {
+      el.href = app.url;
+      el.target = "_blank";
+      el.rel = "noopener";
+    }
+    el.innerHTML =
+      '<div class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">' + (ICONS[app.icon] || ICONS.box) + '</svg></div>' +
+      '<h2></h2><div class="hint">' + (ready ? "Open app " + ARROW : "Coming soon") + '</div>';
+    el.querySelector("h2").textContent = app.name;
+    grid.appendChild(el);
+  });
+}
+
+async function doLogin() {
+  const username = $("username").value.trim();
+  const password = $("password").value;
+  const msg = $("loginMsg");
+  msg.textContent = "";
+  if (!username || !password) {
+    msg.textContent = "Enter your username and password.";
+    return;
+  }
+  const btn = $("loginBtn");
+  btn.disabled = true;
+  btn.textContent = "Signing in…";
+  try {
+    if (!sb) {
+      sessionStorage.setItem("demoUser", username);
+      showHome(username);
+    } else {
+      const { error } = await sb.auth.signInWithPassword({ email: toEmail(username), password });
+      if (error) throw error;
+      showHome(username);
+    }
+  } catch (e) {
+    msg.textContent = "Username or password is incorrect.";
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Sign in";
+    $("password").value = "";
+  }
+}
+
+async function doLogout() {
+  try {
+    if (sb) await sb.auth.signOut();
+    sessionStorage.removeItem("demoUser");
+  } catch (e) {}
+  showLogin();
+}
+
+$("loginBtn").addEventListener("click", doLogin);
+$("logoutBtn").addEventListener("click", doLogout);
+["username", "password"].forEach((id) =>
+  $(id).addEventListener("keydown", (e) => { if (e.key === "Enter") doLogin(); })
+);
+
+(async function init() {
+  try {
+    if (sb) {
+      const { data } = await sb.auth.getSession();
+      if (data && data.session) {
+        const email = data.session.user.email || "";
+        showHome(email.split("@")[0]);
+        return;
+      }
+    } else {
+      const demo = sessionStorage.getItem("demoUser");
+      if (demo) { showHome(demo); return; }
+    }
+  } catch (e) {}
+  showLogin();
+})();
+</script>
+</body>
+</html>
